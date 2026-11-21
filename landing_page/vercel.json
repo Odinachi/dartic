@@ -39,6 +39,12 @@
       ]
     }
   ],
+  "crons": [
+    {
+      "path": "/api/cron/weekly-notification",
+      "schedule": "0 8 * * 5"
+    }
+  ],
   "functions": {
     "api/index.py": {
       "excludeFiles": "{api/tests/**,.venv/**,**/__pycache__/**}",

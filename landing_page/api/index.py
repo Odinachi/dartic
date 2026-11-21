@@ -6,6 +6,9 @@ Routes:
                                 purchases from RevenueCat (see gem_sync.py)
   POST /api/revenuecat/webhook  RevenueCat webhook (paid plans only); same
                                 crediting, plus refunds (see gem_webhook.py)
+  GET  /api/cron/weekly-notification
+                                Vercel Cron, Fridays: pushes a random message
+                                to every app install (see weekly_notifications.py)
 
 Environment variables (set in the Vercel project):
   REVENUECAT_SECRET_KEY      required for /api/gems/sync; RevenueCat secret
@@ -15,12 +18,16 @@ Environment variables (set in the Vercel project):
   REVENUECAT_WEBHOOK_SECRET  optional; enables HMAC signature checks
   FIREBASE_SERVICE_ACCOUNT   required in production; service-account JSON
   FIREBASE_PROJECT_ID        optional; defaults to dartcoder-d57cb
+  CRON_SECRET                required for the cron route; Vercel sends it as
+                             `Authorization: Bearer <CRON_SECRET>`
 """
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
+from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -28,7 +35,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from api import gem_sync, gem_webhook
+from api import gem_sync, gem_webhook, weekly_notifications
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
 
@@ -119,6 +126,26 @@ async def revenuecat_webhook(request: Request):
     print(f"revenuecat {event.get('type')} {event.get('id')}: {outcome.action} "
           f"{outcome.gems} gems uid={outcome.uid} {outcome.detail}".strip())
     return {"result": outcome.action, "gems": outcome.gems}
+
+
+def send_push(title: str, body: str) -> str:
+    firestore_client()  # initialises firebase_admin
+    return weekly_notifications.fcm_sender(title, body)
+
+
+@app.get("/api/cron/weekly-notification")
+def weekly_notification(request: Request):
+    """Run by Vercel Cron every Friday (see vercel.json)."""
+    secret = os.environ.get("CRON_SECRET", "")
+    given = request.headers.get("authorization") or ""
+    if not secret or not hmac.compare_digest(given, f"Bearer {secret}"):
+        raise HTTPException(status_code=401, detail="unauthorized")
+
+    result = weekly_notifications.send_weekly(
+        firestore_client(), send_push, datetime.now(timezone.utc).date())
+    print(f"weekly notification: {result.action} #{result.index} "
+          f"{result.title!r} {result.message_id or ''}".strip())
+    return {"result": result.action, "index": result.index, "title": result.title}
 
 
 @app.exception_handler(StarletteHTTPException)
