@@ -8,6 +8,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.118,<1",
     "firebase-admin>=6.9,<8",
+    "cryptography>=42",
 ]
 
 [project.optional-dependencies]

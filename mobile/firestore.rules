@@ -56,6 +56,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ── Rewarded-ad unlocks (AdMob SSV callback, written with the Admin SDK) ──
+    match /AdRewards/{transactionId} {
+      allow read, write: if false;
+    }
+
     // ── User profiles and progress (existing) ──
     match /Users/{userId} {
       // Signed-in users can read profiles: the username availability check

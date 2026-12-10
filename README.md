@@ -121,8 +121,10 @@ they share the same Firebase project (`dartcoder-d57cb`).
 ### 💎 Gems
 - Viewing a problem's reference solution costs **1 gem**. Once unlocked, it
   stays unlocked.
-- New accounts start with **3 gems**, and solving a problem for the first
-  time earns **1 gem**.
+- New accounts start with **3 gems**. After that, gems come only from gem
+  packs.
+- Instead of spending a gem, users can **watch a rewarded ad** to unlock a
+  solution (see [Rewarded ads](#rewarded-ads-admob)).
 - The balance shows on the problem list and in the editor. The solution
   opens read-only, with **Copy** and **Use in editor**.
 - Gems can also be bought in packs through Apple / Google in-app purchase
@@ -550,6 +552,47 @@ built and uses the same crediting, so the two can't double-credit.
 `https://<your-domain>/api/revenuecat/webhook` with an Authorization header,
 and set `REVENUECAT_WEBHOOK_AUTH` (and optionally `REVENUECAT_WEBHOOK_SECRET`)
 in Vercel, for background crediting and automatic refund handling.
+
+## Rewarded ads (AdMob)
+
+The unlock sheet offers **Watch an ad** next to spending a gem. The ad
+unlocks one solution, and the unlock is granted by the server, not the app:
+
+1. The app shows an AdMob rewarded ad with server-side verification options:
+   user ID = Firebase uid, custom data = problem ID.
+2. When the user finishes the ad, Google calls `GET /api/admob/ssv` with
+   those values, signed with Google's key.
+3. The server checks the signature against Google's published keys, records
+   the AdMob `transaction_id` in `AdRewards/` so it counts once, and adds the
+   problem to the wallet's `unlocked` list.
+4. The app is watching the wallet, so the solution opens as soon as the
+   unlock lands (usually a few seconds).
+
+**One-time setup**
+
+1. **AdMob.** Add the iOS and Android apps, and create a **Rewarded** ad unit
+   for each.
+2. **App IDs.** Replace Google's sample app IDs with yours: the
+   `com.google.android.gms.ads.APPLICATION_ID` meta-data in
+   `android/app/src/main/AndroidManifest.xml`, and `GADApplicationIdentifier`
+   in `ios/Runner/Info.plist`.
+3. **Server-side verification.** On each rewarded ad unit, open *Server-side
+   verification* and set the callback URL to
+   `https://dartic.odinachi.space/api/admob/ssv`.
+4. **App build.** Pass `--dart-define=ADMOB_REWARDED_ANDROID=ca-app-pub-…/…`
+   and `--dart-define=ADMOB_REWARDED_IOS=ca-app-pub-…/…`. Without them,
+   release builds hide the ad option, and debug builds use Google's sample
+   ad units. Sample ads play, but Google never sends their callback, so they
+   don't unlock anything.
+5. **Optional:** set `ADMOB_REWARDED_AD_UNITS` in Vercel to your ad units'
+   numeric IDs (the part after `/`, comma-separated), so only your ad units
+   can unlock solutions.
+6. **Store listings.** Declare that the app contains ads (Play Console →
+   App content → Ads), and update the App Store privacy details and the Play
+   data safety form for AdMob (device ID, coarse location, ad interactions).
+
+To test unlocks end to end, use your real ad units with your phone added as
+a test device in AdMob (Settings → Test devices).
 
 ## Landing page
 

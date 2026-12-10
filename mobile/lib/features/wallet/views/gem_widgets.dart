@@ -1,7 +1,8 @@
 import 'package:dartcoder/features/wallet/models/wallet_model.dart';
 import 'package:dartcoder/features/wallet/view_model/wallet_cubit.dart';
-import 'package:dartcoder/main.dart' show gemStore;
+import 'package:dartcoder/main.dart' show gemStore, rewardedAds;
 import 'package:dartcoder/services/gem_store_service.dart';
+import 'package:dartcoder/services/rewarded_ad_service.dart';
 import 'package:dartcoder/shared/navigation/router.dart';
 import 'package:dartcoder/shared/theme.dart';
 import 'package:dartcoder/shared/widgets/ui.dart';
@@ -13,7 +14,8 @@ import 'package:flutter_highlight/flutter_highlight.dart';
 import 'package:flutter_highlight/themes/atom-one-light.dart';
 import 'package:flutter_highlight/themes/nord.dart';
 
-const _gemColor = Color(0xff8B7CFF); // soft violet, reads as a gem on light and dark
+const _gemColor =
+    Color(0xff8B7CFF); // soft violet, reads as a gem on light and dark
 
 /// A small gem icon used wherever gems are mentioned.
 class GemIcon extends StatelessWidget {
@@ -265,8 +267,7 @@ class _PackRow extends StatelessWidget {
                           strokeWidth: 2, color: AppColors.white))
                   : Text(pack.price,
                       style: context.text.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.white)),
+                          fontWeight: FontWeight.w700, color: AppColors.white)),
             ),
           ],
         ),
@@ -292,31 +293,22 @@ Future<void> openSolution(
       AppRouter.showMessage(cubit.state.error ?? 'Could not load your gems');
       return;
     }
-    if (!wallet.canAffordSolution) {
-      final canBuy = gemStore.isAvailable;
-      final buy = await _sheet(
-        context,
-        icon: const GemIcon(size: 30),
-        title: 'Out of gems',
-        body: canBuy
-            ? 'Get a gem pack to unlock this solution.'
-            : 'You\'re out of gems. Keep at it, you might not need the solution.',
-        primary: canBuy ? 'Get gems' : 'Keep trying',
-        secondary: canBuy ? 'Keep trying' : null,
-      );
-      if (buy == true && canBuy && context.mounted) await showGemStore(context);
-      return;
+    if (!context.mounted) return;
+    final choice = await _askHowToUnlock(context, wallet);
+    switch (choice) {
+      case _Unlock.gem:
+        break;
+      case _Unlock.ad:
+        if (!await _watchAdToUnlock(cubit, problemId)) {
+          return;
+        }
+      case _Unlock.buy:
+        if (context.mounted) await showGemStore(context);
+        return;
+      case null:
+        return;
     }
-    final confirmed = await _sheet(
-      context,
-      icon: const GemIcon(size: 30),
-      title: 'Unlock solution?',
-      body: 'This costs ${_gems(GemRules.solutionCost)}. '
-          'You have ${_gems(wallet.gems)}. The solution stays unlocked for good.',
-      primary: 'Unlock for ${_gems(GemRules.solutionCost)}',
-      secondary: 'Not now',
-    );
-    if (confirmed != true || !context.mounted) return;
+    if (!context.mounted) return;
   }
 
   final result = await cubit.unlockAndFetch(problemId);
@@ -329,6 +321,74 @@ Future<void> openSolution(
 }
 
 String _gems(int n) => n == 1 ? '1 gem' : '$n gems';
+
+enum _Unlock { gem, ad, buy }
+
+/// Offers the ways to unlock a solution: spend a gem, watch a rewarded ad,
+/// or buy gems. Null when the user backs out.
+Future<_Unlock?> _askHowToUnlock(BuildContext context, WalletModel wallet) {
+  final canAd = rewardedAds.isAvailable;
+  final canBuy = gemStore.isAvailable;
+  if (wallet.canAffordSolution) {
+    return _choiceSheet<_Unlock>(
+      context,
+      icon: const GemIcon(size: 30),
+      title: 'Unlock solution?',
+      body: 'This costs ${_gems(GemRules.solutionCost)}. '
+          'You have ${_gems(wallet.gems)}.'
+          '${canAd ? ' Or watch a short ad instead.' : ''} '
+          'The solution stays unlocked for good.',
+      choices: [
+        _Choice('Unlock for ${_gems(GemRules.solutionCost)}', _Unlock.gem,
+            primary: true),
+        if (canAd) const _Choice('Watch an ad', _Unlock.ad),
+        const _Choice('Not now', null),
+      ],
+    );
+  }
+  return _choiceSheet<_Unlock>(
+    context,
+    icon: const GemIcon(size: 30),
+    title: 'Out of gems',
+    body: canAd
+        ? 'Watch a short ad to unlock this solution for free'
+            '${canBuy ? ', or get a gem pack' : ''}.'
+        : canBuy
+            ? 'Get a gem pack to unlock this solution.'
+            : 'You\'re out of gems. Keep at it, you might not need the solution.',
+    choices: [
+      if (canAd) const _Choice('Watch an ad', _Unlock.ad, primary: true),
+      if (canBuy) _Choice('Get gems', _Unlock.buy, primary: !canAd),
+      const _Choice('Keep trying', null),
+    ],
+  );
+}
+
+/// Shows a rewarded ad for [problemId], then waits for the server to unlock
+/// it. True once it's unlocked.
+Future<bool> _watchAdToUnlock(WalletCubit cubit, String problemId) async {
+  final uid = FirebaseAuth.instance.currentUser?.uid;
+  if (uid == null) {
+    AppRouter.showMessage('Sign in to unlock solutions');
+    return false;
+  }
+  final result =
+      await rewardedAds.showForSolution(uid: uid, problemId: problemId);
+  switch (result) {
+    case RewardedAdResult.dismissed:
+      AppRouter.showMessage('Watch the whole ad to unlock the solution');
+      return false;
+    case RewardedAdResult.unavailable:
+      AppRouter.showMessage('No ad available right now. Try again later.');
+      return false;
+    case RewardedAdResult.earned:
+      AppRouter.showMessage('Unlocking your solution…');
+      if (await cubit.waitForUnlock(problemId)) return true;
+      AppRouter.showMessage(
+          'Your unlock is on its way. Open the solution again in a minute.');
+      return false;
+  }
+}
 
 Future<void> _showSolution(
     BuildContext context, String code, ValueChanged<String> onUseCode) {
@@ -363,7 +423,8 @@ Future<void> _showSolution(
                       child: HighlightView(
                         code,
                         language: 'dart',
-                        theme: sheetContext.isDark ? nordTheme : atomOneLightTheme,
+                        theme:
+                            sheetContext.isDark ? nordTheme : atomOneLightTheme,
                         padding: const EdgeInsets.all(14),
                         textStyle: const TextStyle(
                           fontFamily: 'Menlo',
@@ -419,7 +480,36 @@ Future<bool?> _sheet(
   required String primary,
   String? secondary,
 }) {
-  return showModalBottomSheet<bool>(
+  return _choiceSheet<bool>(
+    context,
+    icon: icon,
+    title: title,
+    body: body,
+    choices: [
+      _Choice(primary, true, primary: true),
+      if (secondary != null) _Choice(secondary, false),
+    ],
+  );
+}
+
+class _Choice<T> {
+  const _Choice(this.label, this.value, {this.primary = false});
+
+  final String label;
+  final T? value;
+  final bool primary;
+}
+
+/// Bottom sheet with a title, body and a button per choice. Resolves to the
+/// tapped choice's value (null if dismissed).
+Future<T?> _choiceSheet<T>(
+  BuildContext context, {
+  required Widget icon,
+  required String title,
+  required String body,
+  required List<_Choice<T>> choices,
+}) {
+  return showModalBottomSheet<T>(
     context: context,
     backgroundColor: context.palette.surface,
     shape: const RoundedRectangleBorder(
@@ -443,16 +533,12 @@ Future<bool?> _sheet(
                 style: sheetContext.text.bodyMedium?.copyWith(
                     height: 1.45, color: sheetContext.palette.textMuted)),
             const SizedBox(height: 22),
-            _SheetButton(
-              label: primary,
-              primary: true,
-              onTap: () => Navigator.of(sheetContext).pop(true),
-            ),
-            if (secondary != null) ...[
-              const SizedBox(height: 8),
+            for (final (i, choice) in choices.indexed) ...[
+              if (i > 0) const SizedBox(height: 8),
               _SheetButton(
-                label: secondary,
-                onTap: () => Navigator.of(sheetContext).pop(false),
+                label: choice.label,
+                primary: choice.primary,
+                onTap: () => Navigator.of(sheetContext).pop(choice.value),
               ),
             ],
           ],

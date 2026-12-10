@@ -6,6 +6,8 @@ Routes:
                                 purchases from RevenueCat (see gem_sync.py)
   POST /api/revenuecat/webhook  RevenueCat webhook (paid plans only); same
                                 crediting, plus refunds (see gem_webhook.py)
+  GET  /api/admob/ssv           AdMob rewarded-ad callback: unlocks the DSA
+                                solution the user watched an ad for (see ad_reward.py)
   GET  /api/cron/weekly-notification
                                 Vercel Cron, Fridays: pushes a random message
                                 to every app install (see weekly_notifications.py)
@@ -18,6 +20,8 @@ Environment variables (set in the Vercel project):
   REVENUECAT_WEBHOOK_SECRET  optional; enables HMAC signature checks
   FIREBASE_SERVICE_ACCOUNT   required in production; service-account JSON
   FIREBASE_PROJECT_ID        optional; defaults to dartcoder-d57cb
+  ADMOB_REWARDED_AD_UNITS    optional; comma-separated numeric ad unit ids
+                             (the part after the slash) allowed to unlock
   CRON_SECRET                required for the cron route; Vercel sends it as
                              `Authorization: Bearer <CRON_SECRET>`
 """
@@ -35,7 +39,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from api import gem_sync, gem_webhook, weekly_notifications
+from api import ad_reward, gem_sync, gem_webhook, weekly_notifications
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
 
@@ -126,6 +130,27 @@ async def revenuecat_webhook(request: Request):
     print(f"revenuecat {event.get('type')} {event.get('id')}: {outcome.action} "
           f"{outcome.gems} gems uid={outcome.uid} {outcome.detail}".strip())
     return {"result": outcome.action, "gems": outcome.gems}
+
+
+admob_keys = ad_reward.KeyCache()
+
+
+@app.get("/api/admob/ssv")
+def admob_ssv(request: Request):
+    """Called by Google when a user earns a rewarded ad's reward. Any non-200
+    makes AdMob retry, so only a bad signature is an error."""
+    try:
+        params = ad_reward.verify(request.url.query, admob_keys.get)
+    except ad_reward.SignatureError as e:
+        print(f"admob ssv rejected: {e}")
+        raise HTTPException(status_code=403, detail="invalid signature")
+
+    units = {u.strip() for u in os.environ.get("ADMOB_REWARDED_AD_UNITS", "").split(",")
+             if u.strip()}
+    outcome = ad_reward.handle_reward(firestore_client(), params, units or None)
+    print(f"admob ssv {params.get('transaction_id')}: {outcome.action} "
+          f"uid={outcome.uid} problem={outcome.problem_id} {outcome.detail}".strip())
+    return {"result": outcome.action}
 
 
 def send_push(title: str, body: str) -> str:

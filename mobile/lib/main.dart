@@ -6,6 +6,7 @@ import 'package:dartcoder/services/cache_service.dart';
 import 'package:dartcoder/services/gem_store_service.dart';
 import 'package:dartcoder/services/firebase_services.dart';
 import 'package:dartcoder/services/notification_service.dart';
+import 'package:dartcoder/services/rewarded_ad_service.dart';
 import 'package:dartcoder/shared/navigation/router.dart';
 import 'package:dartcoder/shared/theme.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -41,7 +42,8 @@ void main() async {
             return ScreenUtilInit(
               // Phones scale from the default 360×690 design. Tablets use a
               // larger design so the UI isn't blown up ~3× on an iPad.
-              designSize: _isTablet ? const Size(720, 1100) : const Size(360, 690),
+              designSize:
+                  _isTablet ? const Size(720, 1100) : const Size(360, 690),
               minTextAdapt: _isTablet,
               builder: (context, child) => MultiBlocListener(
                 listeners: [
@@ -92,6 +94,7 @@ void main() async {
 final cacheService = CacheService();
 final firebaseService = FirebaseServices();
 final gemStore = GemStoreService();
+final rewardedAds = RewardedAdService();
 
 bool get _isTablet {
   final view = WidgetsBinding.instance.platformDispatcher.views.first;

@@ -27,7 +27,8 @@ class WalletCubit extends Cubit<WalletState> {
     if (state.loading) return;
     emit(WalletState(wallet: state.wallet, loading: true));
     final result = await firebaseServices.fetchWallet();
-    emit(WalletState(wallet: result.wallet ?? state.wallet, error: result.error));
+    emit(WalletState(
+        wallet: result.wallet ?? state.wallet, error: result.error));
     if (result.wallet != null) {
       _watch();
       // Picks up purchases that were paid for but not credited (e.g. the app
@@ -56,6 +57,22 @@ class WalletCubit extends Cubit<WalletState> {
 
   bool hasUnlocked(String problemId) =>
       state.wallet?.hasUnlocked(problemId) ?? false;
+
+  /// Waits for the server to unlock [problemId] after a rewarded ad (it
+  /// arrives through the wallet stream). False if it hasn't by [timeout].
+  Future<bool> waitForUnlock(String problemId,
+      {Duration timeout = const Duration(seconds: 30)}) async {
+    if (hasUnlocked(problemId)) return true;
+    if (_sub == null) _watch();
+    try {
+      await stream
+          .firstWhere((s) => s.wallet?.hasUnlocked(problemId) ?? false)
+          .timeout(timeout);
+      return true;
+    } on TimeoutException {
+      return false;
+    }
+  }
 
   /// Spends a gem (unless already unlocked) and returns the solution code.
   Future<({String? answer, String? error})> unlockAndFetch(
