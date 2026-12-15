@@ -6,10 +6,9 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<!-- AdMob app id (rewarded ads that unlock DSA solutions). Google's sample
-	     id: replace it with Dartic's iOS app id from AdMob before release. -->
+	<!-- AdMob app id (rewarded ads that unlock DSA solutions). -->
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-5860417955588753~1469924832</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
