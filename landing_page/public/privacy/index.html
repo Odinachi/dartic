@@ -78,7 +78,7 @@
     <article class="legal-body">
       <span class="label"><b>Legal</b> Dartic app and website</span>
       <h1>Privacy policy</h1>
-      <p class="legal-meta">Last updated 10 December 2026</p>
+      <p class="legal-meta">Last updated 15 December 2026</p>
       <p class="legal-lead">
         Dartic teaches Dart through lessons, quizzes and a code runner. This policy explains what
         information the app and this website collect, why, who else handles it, and how you can
@@ -123,8 +123,9 @@
             <tr><td>Account details</td><td>Your name, email address and profile photo from Google or Apple, and a unique account ID. With Sign in with Apple you can hide your email; we then receive a private relay address.</td></tr>
             <tr><td>Profile</td><td>The username and experience level you choose, and when you joined.</td></tr>
             <tr><td>Learning progress</td><td>Your current lesson, the lessons you've passed and the problems you've solved.</td></tr>
-            <tr><td>Gems</td><td>Your gem balance, the solutions you've unlocked and which problems you've already been rewarded for.</td></tr>
+            <tr><td>Gems</td><td>Your gem balance and the solutions you've unlocked.</td></tr>
             <tr><td>Purchase records</td><td>For gem purchases: the product, number of gems, store (Apple or Google), transaction ID and date. No payment card details.</td></tr>
+            <tr><td>Ad unlock records</td><td>When you unlock a solution by watching an ad: the problem, the ad unit, the time, and the transaction ID Google sends us, so each ad counts once.</td></tr>
           </tbody>
         </table>
 
@@ -134,7 +135,7 @@
           <tbody>
             <tr><td>App usage</td><td>Which screens and features are used, collected by Google Analytics for Firebase with an app instance ID, device model, OS version, app version and approximate location (country or city, from your IP address).</td></tr>
             <tr><td>Crash reports</td><td>When the app crashes, Firebase Crashlytics records technical details such as the device model, OS version and what the app was doing.</td></tr>
-            <tr><td>Notifications</td><td>If you allow notifications, a push token from Firebase Cloud Messaging so we can send them.</td></tr>
+            <tr><td>Notifications</td><td>If you allow notifications, a push token from Firebase Cloud Messaging so we can send them. The app adds this token to a group that receives our weekly learning reminder; we don't link it to your profile.</td></tr>
           </tbody>
         </table>
 
@@ -153,7 +154,7 @@
           <li><strong>To provide the app:</strong> sign you in, save and sync your progress across devices, and show your profile.</li>
           <li><strong>To run gems:</strong> keep your balance, unlock solutions you pay for or watch an ad for, and credit purchases.</li>
           <li><strong>To fix and improve Dartic:</strong> find crashes and bugs, and understand which lessons and features are used.</li>
-          <li><strong>To send notifications</strong> you've agreed to, such as learning reminders.</li>
+          <li><strong>To send notifications</strong> you've agreed to: a weekly reminder about lessons, features and your learning, sent to everyone who allows notifications.</li>
           <li><strong>To keep things fair and secure:</strong> prevent abuse of gems and purchases, and meet legal obligations.</li>
         </ul>
         <p>We do not sell your personal data, and we don't share your profile or progress with advertisers. The only ads in Dartic are the ones you choose to watch to unlock a solution.</p>
@@ -222,6 +223,7 @@
         <ul>
           <li><strong>Account, profile, progress and gems:</strong> until you delete your account.</li>
           <li><strong>Purchase records:</strong> for as long as we need them for accounting, tax, refunds and fraud prevention, or as the law requires.</li>
+          <li><strong>Ad unlock records:</strong> for as long as we need them to prevent abuse of ad unlocks.</li>
           <li><strong>Crash reports:</strong> up to 90 days in Firebase Crashlytics.</li>
           <li><strong>Analytics:</strong> according to the retention period set in Google Analytics for Firebase.</li>
           <li><strong>On your device:</strong> until you clear the app's data or uninstall it.</li>
@@ -236,7 +238,7 @@
           <li>correct data that is wrong or incomplete;</li>
           <li>delete your data;</li>
           <li>restrict or object to how we use it (for example, analytics);</li>
-          <li>withdraw consent you've given, such as for notifications.</li>
+          <li>withdraw consent you've given, such as for notifications (turn them off in your device settings) or personalised ads.</li>
         </ul>
         <p>
           Email <a href="mailto:odinachidavid@yahoo.com">odinachidavid@yahoo.com</a> and we'll
@@ -257,7 +259,7 @@
           gems you bought) and your sign-in account. It can't be undone.
         </p>
         <div class="callout">
-          Purchase records are kept as described in <a href="#retention">section 7</a>. To also
+          Purchase records and ad unlock records are kept as described in <a href="#retention">section 7</a>. To also
           remove your purchase history from RevenueCat, or to delete your data without the app,
           email us from the address on your account.
         </div>
@@ -268,7 +270,7 @@
         <p>
           Data is encrypted in transit and stored with Google Cloud, which encrypts it at rest.
           Access is restricted by security rules so each user can only read their own private data,
-          and only our server can add purchased gems. No system is perfectly secure, but we work to
+          and only our server can add purchased gems or unlock solutions after an ad. No system is perfectly secure, but we work to
           protect your information and will act promptly on any breach as the law requires.
         </p>
       </section>
@@ -298,7 +300,10 @@
           This website doesn't use cookies or ask you to sign in. It uses Vercel Web Analytics,
           which counts page views and visits in aggregate without cookies or tracking you across
           other sites. Our hosting providers keep short-lived server logs (such as IP address and
-          browser type) for security and reliability. Your theme choice is saved in your browser.
+          browser type) for security and reliability. Your theme choice, and the repository's star
+          count, are saved in your browser. To show that star count, your browser asks GitHub's public
+          API for it, so GitHub sees your IP address under the
+          <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub privacy statement</a>.
         </p>
       </section>
 
