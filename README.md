@@ -572,15 +572,16 @@ unlocks one solution, and the unlock is granted by the server, not the app:
 
 1. **AdMob.** Add the iOS and Android apps, and create a **Rewarded** ad unit
    for each.
-2. **App IDs.** Replace Google's sample app IDs with yours: the
+2. **App IDs.** Dartic's AdMob app IDs are in the
    `com.google.android.gms.ads.APPLICATION_ID` meta-data in
-   `android/app/src/main/AndroidManifest.xml`, and `GADApplicationIdentifier`
-   in `ios/Runner/Info.plist`.
+   `android/app/src/main/AndroidManifest.xml` and `GADApplicationIdentifier`
+   in `ios/Runner/Info.plist`. Forks must use their own.
 3. **Server-side verification.** On each rewarded ad unit, open *Server-side
    verification* and set the callback URL to
    `https://dartic.odinachi.space/api/admob/ssv`.
-4. **App build.** Pass `--dart-define=ADMOB_REWARDED_ANDROID=ca-app-pub-…/…`
-   and `--dart-define=ADMOB_REWARDED_IOS=ca-app-pub-…/…`. Without them,
+4. **App build.** Pass
+   `--dart-define=ADMOB_REWARDED_ANDROID=ca-app-pub-5860417955588753/9932375389`
+   and `--dart-define=ADMOB_REWARDED_IOS=ca-app-pub-5860417955588753/7058800039`. Without them,
    release builds hide the ad option, and debug builds use Google's sample
    ad units. Sample ads play, but Google never sends their callback, so they
    don't unlock anything.

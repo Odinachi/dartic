@@ -25,8 +25,7 @@ enum RewardedAdResult {
 /// `unlocked` list. The app never unlocks anything itself.
 ///
 /// Setup (see README → Rewarded ads):
-/// - AdMob app ids in AndroidManifest.xml and Info.plist (Google's sample
-///   ids are there until you replace them);
+/// - AdMob app ids in AndroidManifest.xml and Info.plist;
 /// - rewarded ad unit ids passed with
 ///   --dart-define=ADMOB_REWARDED_ANDROID=… / ADMOB_REWARDED_IOS=…;
 /// - server-side verification turned on for those ad units, with the
