@@ -119,8 +119,9 @@ they share the same Firebase project (`dartcoder-d57cb`).
   Solved problems are recorded in the user's progress.
 
 ### 💎 Gems
-- Viewing a problem's reference solution costs **1 gem**. Once unlocked, it
-  stays unlocked.
+- Viewing a problem's reference solution costs **1 gem** (or one rewarded
+  ad) **every time it's opened**. Paying gives a one-time view pass, which
+  the app uses up once it shows the solution.
 - New accounts start with **3 gems**. After that, gems come only from gem
   packs.
 - Instead of spending a gem, users can **watch a rewarded ad** to unlock a
@@ -334,12 +335,12 @@ Users/{uid}                              profile: firstName, lastName, username,
 │                                        passed_courses: [num]     ← Dart lessons passed
 │                                        passed_dsa:     [string]  ← algorithm problems solved
 └── wallet/main                          gems: num
-                                         unlocked: [string]  ← problems whose solution was bought
-                                         rewarded: [string]  ← problems already paid a solve reward
+                                         unlocked: [string]  ← unused view passes (gem or ad)
+                                         rewarded: [string]  ← legacy solve rewards (no longer earned)
 
 DSA/{problemId}                          algorithm problem summary (title, difficulty, …)
 ├── problem/{docId}                      question and test suite
-└── solution/main                        answer (readable only once unlocked)
+└── solution/main                        answer (readable while a view pass is unused)
 
 Purchases/{store}_{transactionId}        uid, productId, gems, store, environment,
                                          status: credited | refunded   ← written by the webhook
@@ -365,20 +366,23 @@ The rules are in `mobile/firestore.rules`:
 |---|---|---|
 | `DSA_course/**`, `DSA_course_modules/*` | signed-in users | nobody (content is uploaded with the Admin SDK) |
 | `DSA/{id}`, `DSA/{id}/problem/*` | signed-in users | nobody |
-| `DSA/{id}/solution/main` | signed-in users who have `{id}` in their `wallet.unlocked` | nobody |
+| `DSA/{id}/solution/main` | signed-in users with an unused view pass for `{id}` in `wallet.unlocked` | nobody |
 | `Users/{uid}` | signed-in users (needed for the username availability check) | owner only |
 | `Users/{uid}/progress/*` | owner only | owner only |
-| `Users/{uid}/wallet/main` | owner only | owner, limited to three moves (below); the webhook adds purchased gems with the Admin SDK |
+| `Users/{uid}/wallet/main` | owner only | owner, limited to three moves (below); the server adds purchased gems and ad passes with the Admin SDK |
 | `Purchases/{id}` | the purchasing user | nobody (webhook only) |
 
 The wallet can't be edited freely. The client can only:
 1. create it with exactly the welcome bonus and empty lists;
-2. spend exactly 1 gem to add one existing problem to `unlocked`;
-3. earn exactly 1 gem to add one existing problem to `rewarded`.
+2. spend exactly 1 gem to add a view pass for one existing problem to
+   `unlocked`;
+3. use up exactly one view pass (remove one problem from `unlocked`, nothing
+   else changes). The app does this after showing the solution, so the next
+   view costs again.
 
 Anything else is rejected, such as setting a balance, unlocking two problems
-for one gem, unlocking a problem that doesn't exist, or earning twice for the
-same problem. Purchased gems never pass through the client: only the webhook
+for one gem, unlocking a problem that doesn't exist, or swapping one pass for
+another. Purchased gems never pass through the client: only the webhook
 server can add them. The owner can delete the wallet so account deletion
 works. A determined user could delete it to reclaim the 3-gem welcome bonus,
 but they'd lose everything in it, including purchased gems.
@@ -564,9 +568,9 @@ unlocks one solution, and the unlock is granted by the server, not the app:
    those values, signed with Google's key.
 3. The server checks the signature against Google's published keys, records
    the AdMob `transaction_id` in `AdRewards/` so it counts once, and adds the
-   problem to the wallet's `unlocked` list.
+   problem to the wallet's `unlocked` list as a one-time view pass.
 4. The app is watching the wallet, so the solution opens as soon as the
-   unlock lands (usually a few seconds).
+   pass lands (usually a few seconds), and the pass is used up.
 
 **One-time setup**
 

@@ -90,9 +90,9 @@ Future<void> showGemInfoSheet(BuildContext context) async {
     context,
     icon: const GemIcon(size: 30),
     title: 'Gems',
-    body:
-        'Spend ${_gems(GemRules.solutionCost)} to unlock a problem\'s solution. '
-        'Once unlocked, it stays unlocked.\n\n'
+    body: 'Opening a problem\'s solution costs ${_gems(GemRules.solutionCost)}'
+        '${rewardedAds.isAvailable ? ' or a short ad' : ''}, every time you '
+        'open it.\n\n'
         'New accounts start with ${_gems(GemRules.welcomeBonus)}'
         '${canBuy ? '. Get more in the gem store.' : '.'}',
     primary: canBuy ? 'Get gems' : 'Got it',
@@ -337,7 +337,7 @@ Future<_Unlock?> _askHowToUnlock(BuildContext context, WalletModel wallet) {
       body: 'This costs ${_gems(GemRules.solutionCost)}. '
           'You have ${_gems(wallet.gems)}.'
           '${canAd ? ' Or watch a short ad instead.' : ''} '
-          'The solution stays unlocked for good.',
+          'You pay again each time you open it.',
       choices: [
         _Choice('Unlock for ${_gems(GemRules.solutionCost)}', _Unlock.gem,
             primary: true),

@@ -74,7 +74,8 @@ class WalletCubit extends Cubit<WalletState> {
     }
   }
 
-  /// Spends a gem (unless already unlocked) and returns the solution code.
+  /// Spends a gem (unless a view pass from a gem or an ad is already there),
+  /// returns the solution code, and uses up the pass: every view is paid for.
   Future<({String? answer, String? error})> unlockAndFetch(
       String problemId) async {
     if (!hasUnlocked(problemId)) {
@@ -82,7 +83,21 @@ class WalletCubit extends Cubit<WalletState> {
       if (unlock.error != null) return (answer: null, error: unlock.error);
       emit(WalletState(wallet: unlock.wallet));
     }
-    return firebaseServices.fetchSolution(problemId);
+    final result = await firebaseServices.fetchSolution(problemId);
+    if (result.answer != null) {
+      await firebaseServices.useSolutionPass(problemId);
+      final wallet = state.wallet;
+      if (wallet != null && !isClosed) {
+        emit(WalletState(
+          wallet: WalletModel(
+            gems: wallet.gems,
+            unlocked: [...wallet.unlocked]..remove(problemId),
+            rewarded: wallet.rewarded,
+          ),
+        ));
+      }
+    }
+    return result;
   }
 
   /// Clear on sign-out so the next user doesn't see a stale balance.

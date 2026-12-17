@@ -485,8 +485,8 @@ class FirebaseServices {
     }
   }
 
-  /// Spends one gem to unlock [problemId]'s solution. Free if it's already
-  /// unlocked. Returns the updated wallet.
+  /// Spends one gem for a view pass on [problemId]'s solution. Free if an
+  /// unused pass is already there. Returns the updated wallet.
   Future<({WalletModel? wallet, String? error})> unlockSolution(
       String problemId) async {
     final doc = _walletDoc;
@@ -512,6 +512,20 @@ class FirebaseServices {
       return (wallet: null, error: NotEnoughGems.message);
     } catch (e) {
       return (wallet: null, error: e.toString());
+    }
+  }
+
+  /// Uses up the view pass for [problemId] after its solution was shown, so
+  /// the next view costs a gem or an ad again.
+  Future<void> useSolutionPass(String problemId) async {
+    final doc = _walletDoc;
+    if (doc == null) return;
+    try {
+      await doc.update({
+        'unlocked': FieldValue.arrayRemove([problemId])
+      });
+    } catch (_) {
+      // Offline or already used: the pass stays for one more view.
     }
   }
 

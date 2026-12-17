@@ -4,7 +4,9 @@ The app shows an AdMob rewarded ad with server-side verification (SSV)
 options: user_id = the Firebase uid, custom_data = the problem id. When the
 user earns the reward, Google calls GET /api/admob/ssv with those values and
 an ECDSA signature. We check the signature against Google's published keys
-and add the problem to the user's wallet.unlocked, which the app is watching.
+and add the problem to the user's wallet.unlocked as a one-time view pass
+(the app uses it up after showing the solution). The app is watching the
+wallet, so the solution opens as soon as the pass lands.
 
 Only Google can produce a valid callback, so the app can't unlock solutions
 by itself. Each AdMob transaction_id is recorded in AdRewards/ and counts

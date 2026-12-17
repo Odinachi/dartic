@@ -40,8 +40,9 @@ service cloud.firestore {
         allow write: if false;
       }
 
-      // Solutions are paid for with gems: readable only once this problem
-      // is in the reader's wallet.unlocked list.
+      // Each view is paid for (a gem or a rewarded ad): readable while this
+      // problem is in the reader's wallet.unlocked list, which holds unused
+      // view passes. The app removes the pass once it has shown the solution.
       match /solution/{docId} {
         allow read: if signedIn() && problemId in get(
             /databases/$(database)/documents/Users/$(request.auth.uid)/wallet/main
@@ -84,12 +85,13 @@ service cloud.firestore {
           && request.resource.data.unlocked.size() == 0
           && request.resource.data.rewarded.size() == 0;
 
-        // The only client move: spend 1 gem to unlock one problem. Gems are
-        // added only by the server (purchases, via the Admin SDK).
+        // The only client moves: spend 1 gem for a view pass on one problem,
+        // or use up one pass. Gems and ad passes are added only by the
+        // server (purchases and rewarded ads, via the Admin SDK).
         allow update: if isOwner(userId) && docId == 'main'
           && request.resource.data.keys().hasOnly(['gems', 'unlocked', 'rewarded', 'createdAt'])
           && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
-          && spendsOneGem();
+          && (spendsOneGem() || usesOnePass());
 
         // Allowed so account deletion can remove it.
         allow delete: if isOwner(userId);
@@ -100,6 +102,19 @@ service cloud.firestore {
             && request.resource.data[field].hasAll(resource.data[field])
             && added.size() == 1
             && exists(/databases/$(database)/documents/DSA/$(added[0]));
+        }
+
+        function removedOne(field) {
+          let removed = resource.data[field].removeAll(request.resource.data[field]);
+          return request.resource.data[field].size() == resource.data[field].size() - 1
+            && resource.data[field].hasAll(request.resource.data[field])
+            && removed.size() == 1;
+        }
+
+        function usesOnePass() {
+          return request.resource.data.gems == resource.data.gems
+            && request.resource.data.rewarded == resource.data.rewarded
+            && removedOne('unlocked');
         }
 
         function spendsOneGem() {

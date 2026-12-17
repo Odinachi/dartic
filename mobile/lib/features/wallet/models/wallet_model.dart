@@ -4,7 +4,7 @@ class GemRules {
   /// Gems granted once, when a user's wallet is first created.
   static const welcomeBonus = 3;
 
-  /// Gems spent to unlock one problem's solution (unlocked for good).
+  /// Gems spent to view one problem's solution once.
   static const solutionCost = 1;
 }
 
@@ -12,7 +12,8 @@ class GemRules {
 class WalletModel {
   final int gems;
 
-  /// Problem IDs whose solutions this user has unlocked.
+  /// Problem IDs with an unused view pass (paid with a gem or an ad). Used
+  /// up when the solution is shown.
   final List<String> unlocked;
 
   /// Problem IDs paid a solve reward under the old rules (no longer earned).

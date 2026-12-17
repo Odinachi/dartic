@@ -404,24 +404,12 @@ class _GemsCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (wallet != null)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text('${wallet.unlocked.length}',
-                          style: context.text.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700)),
-                      Text('solutions unlocked',
-                          style: context.text.bodySmall?.copyWith(
-                              fontSize: 11.5.sp, color: palette.textMuted)),
-                    ],
-                  ),
               ],
             ),
             SizedBox(height: 12.h),
             Text(
-              'Spend ${GemRules.solutionCost} gem to unlock a solution. '
-              'Unlocked solutions stay unlocked.',
+              'Each time you open a solution it costs '
+              '${GemRules.solutionCost} gem or a short ad.',
               style: context.text.bodySmall?.copyWith(
                   fontSize: 12.5.sp, height: 1.4, color: palette.textMuted),
             ),
@@ -871,7 +859,7 @@ class _AccountCard extends StatelessWidget {
         destructive: true,
         onTap: () => AppRouter.showConfirmation(
           'Delete your account? Your profile and gems will be permanently '
-          'deleted, including unlocked solutions and any gems you bought. '
+          'deleted, including any gems you bought. '
           'This can\'t be undone.',
           onConfirm: () {
             context.read<AppCubit>().deleteAccount();
